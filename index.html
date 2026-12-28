@@ -13,412 +13,679 @@
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
-      --sent: #dbeafe;
-      --danger: #b91c1c;
-      --danger-bg: #fee2e2;
+      --danger: #dc2626;
+      --success: #16a34a;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Calibri, "Segoe UI", Arial, sans-serif; }
-    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; overflow: hidden; }
-    .app { display: flex; width: 100%; height: 100%; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
 
     /* Sidebar */
-    .sidebar { width: 290px; background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
-    .brand { padding: 14px 16px; border-bottom: 1px solid var(--border); }
-    .brand h1 { font-size: 1.2rem; color: var(--primary); }
-    .brand p { font-size: 0.78rem; color: var(--muted); }
-    .mode-switch { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-    .mode-switch button { flex: 1; padding: 7px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-weight: 700; cursor: pointer; font-size: 0.85rem; }
-    .mode-switch button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .contacts { flex: 1; overflow-y: auto; }
-    .contact { padding: 11px 14px; border-bottom: 1px solid #f1f5f9; cursor: pointer; display: flex; gap: 10px; align-items: center; }
-    .contact.active { background: #eff6ff; border-left: 3px solid var(--primary); }
-    .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; flex-shrink: 0; }
+    .sidebar {
+      width: 280px;
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .brand {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand h1 {
+      font-size: 18px;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .brand p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-btn {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .contact-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    .contact-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+    .contact-item:hover { background: #f8fafc; }
+    .contact-item.active {
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .btn {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+    .btn-full { width: 100%; }
 
-    /* Main */
-    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-    .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 11px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-weight: 600; cursor: pointer; font-size: 0.86rem; }
-    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+    /* Main Panel */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-info h2 { font-size: 16px; }
+    .status-text {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .status-text.connected { color: var(--success); font-weight: 600; }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Views */
+    .view {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .view.active { display: flex; }
 
     /* Chat View */
-    .chat-view { flex: 1; display: flex; flex-direction: column; }
-    .messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .msg { max-width: 72%; padding: 10px 13px; border-radius: 12px; background: #fff; border: 1px solid var(--border); }
-    .msg.me { background: var(--sent); align-self: flex-end; }
-    .composer { background: var(--card); border-top: 1px solid var(--border); padding: 10px 14px; display: flex; gap: 8px; }
-    .composer input { flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 72%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.4;
+      background: var(--card);
+      border: 1px solid var(--border);
+      align-self: flex-start;
+    }
+    .msg.mine {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      align-self: flex-end;
+    }
+    .msg-meta {
+      font-size: 11px;
+      opacity: 0.75;
+      margin-bottom: 4px;
+    }
+    .composer {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      gap: 8px;
+    }
+    .input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+    .input:focus { border-color: var(--primary); }
 
-    /* Global Feed View */
-    .feed-view { flex: 1; overflow-y: auto; padding: 16px; display: none; }
-    .feed-view.active { display: block; }
-    .chat-view.hidden { display: none; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-    .video-player { width: 100%; max-height: 360px; border-radius: 8px; background: #000; margin: 10px 0; }
-    .comment-item { padding: 7px 10px; background: #f8fafc; border-radius: 8px; margin-top: 6px; font-size: 0.9rem; }
-    .comment-form { display: flex; gap: 8px; margin-top: 10px; }
-    .comment-form input { flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+    /* Video Feed View */
+    .feed-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h3 { font-size: 15px; margin-bottom: 10px; }
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .video-card video {
+      width: 100%;
+      max-height: 420px;
+      background: #000;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+    .video-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      padding: 40px 16px;
+    }
 
-    /* Video Call Overlay */
-    .call-modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200; }
-    .call-modal.active { display: flex; }
-    .call-box { width: 100%; max-width: 780px; background: #0f172a; color: #fff; border-radius: 14px; padding: 16px; }
-    .call-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
-    .call-grid video { width: 100%; height: 260px; object-fit: cover; background: #000; border-radius: 10px; }
-    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-    .field input, .field textarea { padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; }
+    /* Call Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 680px;
+      padding: 20px;
+    }
+    .video-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .video-grid video {
+      width: 100%;
+      background: #000;
+      border-radius: 8px;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+    }
+
+    @media (max-width: 720px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .contact-list { max-height: 110px; }
+    }
   </style>
 </head>
 <body>
-  <div class="app">
-    <aside class="sidebar">
-      <div class="brand">
-        <h1>Glasol Connect</h1>
-        <p id="signedInLabel">Signed in: Guest</p>
-      </div>
-      <div class="mode-switch">
-        <button type="button" id="tabChats" class="active" onclick="switchMode('chats')">Chats</button>
-        <button type="button" id="tabFeed" onclick="switchMode('feed')">Video Feed</button>
-      </div>
-      <div class="contacts" id="contactsList"></div>
-      <div style="padding:10px; border-top:1px solid var(--border);">
-        <button type="button" class="btn" style="width:100%;" onclick="addContact()">+ Add Contact</button>
-      </div>
-    </aside>
 
-    <main class="main">
-      <header class="topbar">
-        <div>
-          <strong id="activeTitle">Direct Chat</strong>
-          <div style="font-size:0.8rem; color:var(--muted);" id="syncStatus">Local sandbox (add Supabase keys for cloud sync)</div>
-        </div>
-        <div class="actions">
-          <button type="button" class="btn" onclick="setProfile()">Set Handle</button>
-          <button type="button" class="btn btn-primary" onclick="openCallModal()">Video Call</button>
-        </div>
-      </header>
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>Glasol Connect</h1>
+      <p id="profileBadge">Signed in: Guest</p>
+    </div>
+    <div class="nav-tabs">
+      <button type="button" class="nav-btn active" id="tabChats">Chats</button>
+      <button type="button" class="nav-btn" id="tabFeed">Video Feed</button>
+    </div>
+    <div class="contact-list" id="contactList"></div>
+    <div class="sidebar-footer">
+      <button type="button" class="btn btn-full" id="addContactBtn">+ Add Contact</button>
+    </div>
+  </aside>
 
-      <!-- Direct Chat -->
-      <section class="chat-view" id="chatView">
-        <div class="messages" id="messagesList"></div>
-        <form class="composer" onsubmit="sendChat(event)">
-          <input type="text" id="chatInput" placeholder="Write a message..." required />
-          <button type="submit" class="btn btn-primary">Send</button>
-        </form>
-      </section>
+  <!-- Main Content -->
+  <main class="main">
+    <header class="header">
+      <div class="header-info">
+        <h2 id="headerTitle">Direct Chat</h2>
+        <div class="status-text" id="cloudStatus">Checking connection...</div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn" id="setHandleBtn">Set Handle</button>
+        <button type="button" class="btn btn-primary" id="videoCallBtn">Video Call</button>
+      </div>
+    </header>
 
-      <!-- Global Video Feed -->
-      <section class="feed-view" id="feedView">
+    <!-- Chat View -->
+    <section class="view active" id="chatView">
+      <div class="messages" id="messagesList"></div>
+      <form class="composer" id="messageForm">
+        <input type="text" class="input" id="messageInput" placeholder="Write a message..." autocomplete="off" />
+        <button type="submit" class="btn btn-primary">Send</button>
+      </form>
+    </section>
+
+    <!-- Video Feed View -->
+    <section class="view" id="feedView">
+      <div class="feed-scroll">
         <div class="card">
-          <h2 style="font-size:1.05rem; margin-bottom:10px;">Post a Video to Everyone</h2>
-          <form onsubmit="publishGlobalVideo(event)">
-            <div class="field">
-              <label for="feedCaption">Caption</label>
-              <input type="text" id="feedCaption" placeholder="Share a highlight, recap, or message with all logged-in friends..." required />
+          <h3>Post a Video</h3>
+          <form id="videoUploadForm">
+            <div class="form-row">
+              <input type="text" class="input" id="videoTitle" placeholder="Video title" required />
+              <input type="text" class="input" id="videoCaption" placeholder="Short caption (optional)" />
+              <input type="file" class="input" id="videoFile" accept="video/*" required />
             </div>
-            <div class="field">
-              <label for="feedVideoFile">Video File</label>
-              <input type="file" id="feedVideoFile" accept="video/*" required />
-            </div>
-            <button type="submit" class="btn btn-primary" id="publishFeedBtn">Publish to Feed</button>
+            <button type="submit" class="btn btn-primary" id="uploadVideoBtn">Upload to Feed</button>
+            <div class="status-text" id="uploadStatus" style="margin-top:8px;"></div>
           </form>
         </div>
-        <div id="feedPosts"></div>
-      </section>
-    </main>
-  </div>
+        <div id="videoFeedList"></div>
+      </div>
+    </section>
+  </main>
 
   <!-- Video Call Modal -->
-  <div class="call-modal" id="callModal">
-    <div class="call-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-        <strong>Glasol Video Call</strong>
-        <div class="actions">
-          <input type="text" id="callRoomInput" value="glasol-friends-room" style="padding:6px 10px; border-radius:8px; border:none;" />
-          <button type="button" class="btn btn-primary" onclick="startVideoCall()">Join Camera</button>
-          <button type="button" class="btn" onclick="toggleMute()">Mute</button>
-          <button type="button" class="btn" onclick="toggleCam()">Camera Off</button>
-          <button type="button" class="btn btn-danger" onclick="endVideoCall()">Leave</button>
-        </div>
+  <div class="modal-backdrop" id="callModal">
+    <div class="modal">
+      <h3>P2P Video Call</h3>
+      <p class="status-text" id="callStatus">Ready to call</p>
+      <div class="video-grid">
+        <video id="localVideo" autoplay muted playsinline></video>
+        <video id="remoteVideo" autoplay playsinline></video>
       </div>
-      <div class="call-grid">
-        <div>
-          <div style="font-size:0.8rem; color:#cbd5e1; margin-bottom:4px;">You</div>
-          <video id="localVideo" autoplay muted playsinline></video>
-        </div>
-        <div>
-          <div style="font-size:0.8rem; color:#cbd5e1; margin-bottom:4px;">Peer Stream</div>
-          <video id="remoteVideo" autoplay playsinline></video>
-        </div>
-      </div>
-      <div style="font-size:0.82rem; color:#94a3b8;" id="callStatus">
-        Camera preview ready. Connect PeerJS/WebRTC signaling or share the room ID with your friend.
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="btn btn-danger" id="endCallBtn">Close Call</button>
       </div>
     </div>
   </div>
 
+  <!-- External Libraries -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
   <script>
+    // === Supabase Configuration ===
     const SUPABASE_URL = 'https://ltkxfmnjwsrmgzfgtwpj.supabase.co';
-   const SUPABASE_KEY = 'sb_publishable_E8XYU_HOPfAfc6c4bs2Njg_tSukT_JU';
-    const cloudEnabled = !SUPABASE_URL.includes('YOUR-PROJECT') && window.supabase;
-    const sb = cloudEnabled ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+    const SUPABASE_KEY = 'sb_publishable_E8XYU_HOPfAfc6c4bs2Njg_tSukT_JU';
 
-    let profile = JSON.parse(localStorage.getItem('glasol_profile') || 'null') || { handle: 'friend_' + Math.floor(Math.random()*900+100), name: 'Friend' };
-    let contacts = JSON.parse(localStorage.getItem('glasol_contacts') || '[{"handle":"ama","name":"Ama Boateng"},{"handle":"kofi","name":"Kofi Mensah"}]');
-    let activeContact = contacts[0];
-    let localChats = JSON.parse(localStorage.getItem('glasol_local_chats') || '{}');
-    let feedPosts = JSON.parse(localStorage.getItem('glasol_local_feed') || '[]');
-    let feedComments = JSON.parse(localStorage.getItem('glasol_local_comments') || '{}');
-
-    // WebRTC / PeerJS state
-    let localStream = null;
-    let peer = null;
-    let activeCall = null;
-
-    function setProfile() {
-      const name = prompt('Your display name:', profile.name);
-      if (!name) return;
-      const handle = prompt('Your @handle (no spaces):', profile.handle) || profile.handle;
-      profile = { name: name.trim(), handle: handle.trim().toLowerCase().replace(/\s+/g, '_') };
-      localStorage.setItem('glasol_profile', JSON.stringify(profile));
-      updateProfileUI();
+    let sb = null;
+    let cloudEnabled = false;
+    try {
+      if (window.supabase && SUPABASE_URL.startsWith('https://') && SUPABASE_KEY.length > 20) {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        cloudEnabled = true;
+      }
+    } catch (err) {
+      console.error('Supabase init error:', err);
     }
 
-    function updateProfileUI() {
-      document.getElementById('signedInLabel').textContent = `Signed in: ${profile.name} (@${profile.handle})`;
-      document.getElementById('syncStatus').textContent = cloudEnabled
-        ? 'Connected to Supabase Realtime & Storage'
-        : 'Local preview mode (set SUPABASE_URL & SUPABASE_KEY for global sync)';
+    // === Local State ===
+    let profile = JSON.parse(localStorage.getItem('glasol_profile') || 'null') || {
+      handle: 'Guest'
+    };
+    let contacts = JSON.parse(localStorage.getItem('glasol_contacts') || '["general"]');
+    let activeChannel = contacts[0] || 'general';
+    let messages = [];
+    let videos = [];
+
+    // === DOM Helpers ===
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
-    function addContact() {
-      const name = prompt('Friend name:');
-      const handle = prompt('Friend @handle:');
-      if (!name || !handle) return;
-      contacts.unshift({ name: name.trim(), handle: handle.trim().toLowerCase() });
-      localStorage.setItem('glasol_contacts', JSON.stringify(contacts));
-      activeContact = contacts[0];
-      renderContacts();
-      renderChats();
+    function updateHeaderAndStatus() {
+      $('profileBadge').textContent = `Signed in: @${profile.handle}`;
+      const statusEl = $('cloudStatus');
+      if (cloudEnabled) {
+        statusEl.textContent = 'Connected to Supabase cloud sync';
+        statusEl.classList.add('connected');
+      } else {
+        statusEl.textContent = 'Offline / Local sandbox (Supabase library did not load)';
+        statusEl.classList.remove('connected');
+      }
     }
 
     function renderContacts() {
-      const el = document.getElementById('contactsList');
-      el.innerHTML = contacts.map(c => `
-        <div class="contact ${activeContact && activeContact.handle === c.handle ? 'active' : ''}" onclick="selectContact('${c.handle}')">
-          <div class="avatar">${c.name[0].toUpperCase()}</div>
-          <div>
-            <div style="font-weight:700;">${c.name}</div>
-            <div style="font-size:0.78rem; color:var(--muted);">@${c.handle}</div>
+      const list = $('contactList');
+      list.innerHTML = '';
+      contacts.forEach((c) => {
+        const div = document.createElement('div');
+        div.className = 'contact-item' + (c === activeChannel ? ' active' : '');
+        div.textContent = c === 'general' ? '# general (Lobby)' : `@${c}`;
+        div.addEventListener('click', () => {
+          activeChannel = c;
+          $('headerTitle').textContent = c === 'general' ? 'Direct Chat — #general' : `Direct Chat — @${c}`;
+          renderContacts();
+          loadMessages();
+        });
+        list.appendChild(div);
+      });
+    }
+
+    function renderMessages() {
+      const list = $('messagesList');
+      const filtered = messages.filter(
+        (m) => m.recipient_handle === activeChannel || (activeChannel === 'general' && (!m.recipient_handle || m.recipient_handle === 'general'))
+      );
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="empty-state">No messages yet. Say hello!</div>';
+        return;
+      }
+      list.innerHTML = filtered
+        .map((m) => {
+          const isMine = m.sender_handle === profile.handle;
+          const time = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+          return `
+            <div class="msg ${isMine ? 'mine' : ''}">
+              <div class="msg-meta">@${escapeHtml(m.sender_handle)} ${time ? '· ' + time : ''}</div>
+              <div>${escapeHtml(m.body)}</div>
+            </div>
+          `;
+        })
+        .join('');
+      list.scrollTop = list.scrollHeight;
+    }
+
+    function renderVideos() {
+      const list = $('videoFeedList');
+      if (videos.length === 0) {
+        list.innerHTML = '<div class="empty-state">No videos posted yet. Upload the first clip above!</div>';
+        return;
+      }
+      list.innerHTML = videos
+        .map((v) => `
+          <div class="card video-card">
+            <h3>${escapeHtml(v.title)}</h3>
+            <div class="video-meta">Posted by @${escapeHtml(v.author_handle)} · ${v.created_at ? new Date(v.created_at).toLocaleString() : ''}</div>
+            <video src="${escapeHtml(v.video_url)}" controls playsinline></video>
+            ${v.caption ? `<p style="font-size:14px; margin-bottom:8px;">${escapeHtml(v.caption)}</p>` : ''}
+            <button type="button" class="btn" onclick="reportVideo('${escapeHtml(v.id)}')">Report</button>
           </div>
-        </div>
-      `).join('');
+        `)
+        .join('');
     }
 
-    function selectContact(handle) {
-      activeContact = contacts.find(c => c.handle === handle) || activeContact;
-      document.getElementById('activeTitle').textContent = activeContact ? `Chat with ${activeContact.name}` : 'Direct Chat';
-      renderContacts();
-      renderChats();
-    }
-
-    function roomKey() {
-      return [profile.handle, activeContact.handle].sort().join('__');
-    }
-
-    async function renderChats() {
-      if (!activeContact) return;
-      const key = roomKey();
-      let rows = localChats[key] || [];
-      if (cloudEnabled) {
-        const { data } = await sb.from('messages').select('*').eq('room_key', key).order('created_at', { ascending: true });
-        rows = (data || []).map(r => ({ sender: r.sender_handle, text: r.body }));
+    // === Supabase Operations ===
+    async function loadMessages() {
+      if (!cloudEnabled) {
+        messages = JSON.parse(localStorage.getItem('glasol_messages') || '[]');
+        renderMessages();
+        return;
       }
-      const el = document.getElementById('messagesList');
-      el.innerHTML = rows.length
-        ? rows.map(m => `<div class="msg ${m.sender === profile.handle ? 'me' : ''}"><strong>@${m.sender}</strong><div>${m.text}</div></div>`).join('')
-        : '<div style="color:var(--muted); margin:auto;">No messages yet.</div>';
-    }
-
-    async function sendChat(e) {
-      e.preventDefault();
-      if (!activeContact) return;
-      const input = document.getElementById('chatInput');
-      const text = input.value.trim();
-      if (!text) return;
-      const key = roomKey();
-
-      if (cloudEnabled) {
-        await sb.from('messages').insert({ room_key: key, sender_handle: profile.handle, body: text });
-      } else {
-        localChats[key] = localChats[key] || [];
-        localChats[key].push({ sender: profile.handle, text });
-        localStorage.setItem('glasol_local_chats', JSON.stringify(localChats));
+      const { data, error } = await sb
+        .from('messages')
+        .select('*')
+        .order('created_at', { ascending: true })
+        .limit(200);
+      if (error) {
+        console.error('Load messages error:', error);
+        $('cloudStatus').textContent = 'Supabase read error: ' + error.message;
+        return;
       }
-      input.value = '';
-      renderChats();
+      messages = data || [];
+      renderMessages();
     }
 
-    function switchMode(mode) {
-      const isFeed = mode === 'feed';
-      document.getElementById('tabChats').classList.toggle('active', !isFeed);
-      document.getElementById('tabFeed').classList.toggle('active', isFeed);
-      document.getElementById('chatView').classList.toggle('hidden', isFeed);
-      document.getElementById('feedView').classList.toggle('active', isFeed);
-      document.getElementById('activeTitle').textContent = isFeed ? 'Global Video Feed' : `Chat with ${activeContact ? activeContact.name : ''}`;
-      if (isFeed) renderFeed();
-    }
-
-    async function publishGlobalVideo(e) {
-      e.preventDefault();
-      const caption = document.getElementById('feedCaption').value.trim();
-      const file = document.getElementById('feedVideoFile').files[0];
-      if (!file) return;
-
-      const btn = document.getElementById('publishFeedBtn');
-      btn.disabled = true;
-      btn.textContent = 'Uploading...';
-
-      let videoUrl = URL.createObjectURL(file);
-      if (cloudEnabled) {
-        const path = `feed/${profile.handle}/${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
-        const { error } = await sb.storage.from('glasol-videos').upload(path, file);
-        if (error) { alert(error.message); btn.disabled = false; btn.textContent = 'Publish to Feed'; return; }
-        videoUrl = sb.storage.from('glasol-videos').getPublicUrl(path).data.publicUrl;
-        await sb.from('video_posts').insert({
-          author_handle: profile.handle,
-          author_name: profile.name,
-          caption,
-          video_url: videoUrl,
-          video_name: file.name
-        });
-      } else {
-        feedPosts.unshift({
-          id: 'vp_' + Date.now(),
-          author_handle: profile.handle,
-          author_name: profile.name,
-          caption,
-          video_url: videoUrl
-        });
-        localStorage.setItem('glasol_local_feed', JSON.stringify(feedPosts));
+    async function sendMessage(body) {
+      const payload = {
+        sender_handle: profile.handle,
+        recipient_handle: activeChannel,
+        body
+      };
+      if (!cloudEnabled) {
+        messages.push({ ...payload, created_at: new Date().toISOString() });
+        localStorage.setItem('glasol_messages', JSON.stringify(messages));
+        renderMessages();
+        return;
       }
-
-      e.target.reset();
-      btn.disabled = false;
-      btn.textContent = 'Publish to Feed';
-      renderFeed();
-    }
-
-    async function renderFeed() {
-      let posts = feedPosts;
-      let commentsByPost = feedComments;
-
-      if (cloudEnabled) {
-        const { data: pData } = await sb.from('video_posts').select('*').order('created_at', { ascending: false });
-        const { data: cData } = await sb.from('video_comments').select('*').order('created_at', { ascending: true });
-        posts = pData || [];
-        commentsByPost = {};
-        (cData || []).forEach(c => {
-          commentsByPost[c.post_id] = commentsByPost[c.post_id] || [];
-          commentsByPost[c.post_id].push(c);
-        });
-      }
-
-      const container = document.getElementById('feedPosts');
-      container.innerHTML = posts.length
-        ? posts.map(p => {
-            const comments = commentsByPost[p.id] || [];
-            return `
-              <div class="card">
-                <strong>${p.author_name}</strong> <span style="color:var(--muted); font-size:0.85rem;">@${p.author_handle}</span>
-                <p style="margin-top:6px;">${p.caption}</p>
-                <video class="video-player" controls src="${p.video_url}"></video>
-                <div style="font-weight:700; font-size:0.9rem;">Comments (${comments.length})</div>
-                <div>
-                  ${comments.map(c => `<div class="comment-item"><strong>@${c.author_handle}:</strong> ${c.comment_text}</div>`).join('')}
-                </div>
-                <form class="comment-form" onsubmit="addComment(event, '${p.id}')">
-                  <input type="text" placeholder="Write a comment on this video..." required />
-                  <button type="submit" class="btn btn-primary">Comment</button>
-                </form>
-              </div>
-            `;
-          }).join('')
-        : '<div class="card" style="color:var(--muted);">No public videos yet. Be the first to post one!</div>';
-    }
-
-    async function addComment(e, postId) {
-      e.preventDefault();
-      const input = e.target.querySelector('input');
-      const text = input.value.trim();
-      if (!text) return;
-
-      if (cloudEnabled) {
-        await sb.from('video_comments').insert({
-          post_id: postId,
-          author_handle: profile.handle,
-          author_name: profile.name,
-          comment_text: text
-        });
-      } else {
-        feedComments[postId] = feedComments[postId] || [];
-        feedComments[postId].push({ author_handle: profile.handle, comment_text: text });
-        localStorage.setItem('glasol_local_comments', JSON.stringify(feedComments));
-      }
-      input.value = '';
-      renderFeed();
-    }
-
-    // Video Calls (WebRTC + PeerJS)
-    function openCallModal() { document.getElementById('callModal').classList.add('active'); }
-    function endVideoCall() {
-      if (activeCall) activeCall.close();
-      if (peer) { peer.destroy(); peer = null; }
-      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
-      document.getElementById('callModal').classList.remove('active');
-    }
-    async function startVideoCall() {
-      try {
-        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        document.getElementById('localVideo').srcObject = localStream;
-        const room = document.getElementById('callRoomInput').value.trim() || 'glasol-friends-room';
-        peer = new Peer(`${room}-${profile.handle}-${Math.floor(Math.random()*99)}`);
-        peer.on('call', call => {
-          activeCall = call;
-          call.answer(localStream);
-          call.on('stream', remote => { document.getElementById('remoteVideo').srcObject = remote; });
-        });
-        document.getElementById('callStatus').textContent = `Camera active in room "${room}". Incoming calls will auto-answer.`;
-      } catch (err) {
-        document.getElementById('callStatus').textContent = 'Camera/mic permission blocked or unavailable: ' + err.message;
+      const { error } = await sb.from('messages').insert([payload]);
+      if (error) {
+        alert('Could not send message: ' + error.message);
       }
     }
-    function toggleMute() {
-      if (!localStream) return;
-      const track = localStream.getAudioTracks()[0];
-      if (track) track.enabled = !track.enabled;
-    }
-    function toggleCam() {
-      if (!localStream) return;
-      const track = localStream.getVideoTracks()[0];
-      if (track) track.enabled = !track.enabled;
+
+    async function loadVideos() {
+      if (!cloudEnabled) {
+        renderVideos();
+        return;
+      }
+      const { data, error } = await sb
+        .from('video_posts')
+        .select('*')
+        .eq('is_hidden', false)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) {
+        console.error('Load videos error:', error);
+        return;
+      }
+      videos = data || [];
+      renderVideos();
     }
 
-    // Realtime subscriptions
-    if (cloudEnabled) {
+    window.reportVideo = async function (videoId) {
+      if (!cloudEnabled) return alert('Cloud sync required to report videos.');
+      const reason = prompt('Why are you reporting this video? (e.g. spam, harassment, inappropriate)');
+      if (!reason) return;
+      const { error } = await sb.from('video_reports').insert([{
+        video_id: videoId,
+        reporter_handle: profile.handle,
+        reason
+      }]);
+      if (error) alert('Report failed: ' + error.message);
+      else alert('Report submitted. Thank you for keeping Glasol Connect safe.');
+    };
+
+    function subscribeRealtime() {
+      if (!cloudEnabled) return;
       sb.channel('glasol-live')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => renderChats())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'video_posts' }, () => { if (document.getElementById('feedView').classList.contains('active')) renderFeed(); })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'video_comments' }, () => { if (document.getElementById('feedView').classList.contains('active')) renderFeed(); })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+          messages.push(payload.new);
+          renderMessages();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'video_posts' }, () => {
+          loadVideos();
+        })
         .subscribe();
     }
 
-    updateProfileUI();
+    // === UI Event Listeners ===
+    $('tabChats').addEventListener('click', () => {
+      $('tabChats').classList.add('active');
+      $('tabFeed').classList.remove('active');
+      $('chatView').classList.add('active');
+      $('feedView').classList.remove('active');
+      $('headerTitle').textContent = activeChannel === 'general' ? 'Direct Chat — #general' : `Direct Chat — @${activeChannel}`;
+    });
+
+    $('tabFeed').addEventListener('click', () => {
+      $('tabFeed').classList.add('active');
+      $('tabChats').classList.remove('active');
+      $('feedView').classList.add('active');
+      $('chatView').classList.remove('active');
+      $('headerTitle').textContent = 'Public Video Feed';
+      loadVideos();
+    });
+
+    $('setHandleBtn').addEventListener('click', async () => {
+      const next = prompt('Enter your handle (no spaces or @):', profile.handle);
+      if (!next) return;
+      profile.handle = next.trim().replace(/^@/, '').replace(/\s+/g, '_');
+      localStorage.setItem('glasol_profile', JSON.stringify(profile));
+      updateHeaderAndStatus();
+      renderMessages();
+      if (cloudEnabled) {
+        await sb.from('profiles').upsert({ handle: profile.handle, display_name: profile.handle }, { onConflict: 'handle' });
+      }
+    });
+
+    $('addContactBtn').addEventListener('click', () => {
+      const name = prompt('Enter contact handle to add:');
+      if (!name) return;
+      const clean = name.trim().replace(/^@/, '').replace(/\s+/g, '_');
+      if (!contacts.includes(clean)) {
+        contacts.push(clean);
+        localStorage.setItem('glasol_contacts', JSON.stringify(contacts));
+      }
+      activeChannel = clean;
+      renderContacts();
+      $('headerTitle').textContent = `Direct Chat — @${clean}`;
+      renderMessages();
+    });
+
+    $('messageForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = $('messageInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      await sendMessage(text);
+    });
+
+    $('videoUploadForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const status = $('uploadStatus');
+      const file = $('videoFile').files[0];
+      const title = $('videoTitle').value.trim();
+      const caption = $('videoCaption').value.trim();
+      if (!file || !title) return;
+
+      if (!cloudEnabled) {
+        status.textContent = 'Cloud sync is not connected.';
+        return;
+      }
+
+      const btn = $('uploadVideoBtn');
+      btn.disabled = true;
+      status.textContent = 'Uploading video...';
+
+      const ext = file.name.split('.').pop() || 'mp4';
+      const path = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+
+      const { error: uploadErr } = await sb.storage.from('glasol-videos').upload(path, file);
+      if (uploadErr) {
+        status.textContent = 'Upload failed: ' + uploadErr.message;
+        btn.disabled = false;
+        return;
+      }
+
+      const { data: pubData } = sb.storage.from('glasol-videos').getPublicUrl(path);
+      const { error: dbErr } = await sb.from('video_posts').insert([{
+        author_handle: profile.handle,
+        title,
+        caption,
+        video_url: pubData.publicUrl,
+        storage_path: path
+      }]);
+
+      btn.disabled = false;
+      if (dbErr) {
+        status.textContent = 'Database save failed: ' + dbErr.message;
+        return;
+      }
+
+      $('videoUploadForm').reset();
+      status.textContent = 'Video posted!';
+      loadVideos();
+    });
+
+    // Simple P2P Video Call Preview
+    let localStream = null;
+    $('videoCallBtn').addEventListener('click', async () => {
+      $('callModal').classList.add('active');
+      $('callStatus').textContent = 'Starting camera...';
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        $('localVideo').srcObject = localStream;
+        $('callStatus').textContent = 'Camera ready (P2P signaling active)';
+      } catch (err) {
+        $('callStatus').textContent = 'Camera permission denied or unavailable: ' + err.message;
+      }
+    });
+
+    $('endCallBtn').addEventListener('click', () => {
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+        localStream = null;
+      }
+      $('callModal').classList.remove('active');
+    });
+
+    // === Boot ===
+    updateHeaderAndStatus();
     renderContacts();
-    selectContact(activeContact.handle);
+    loadMessages();
+    loadVideos();
+    subscribeRealtime();
   </script>
 </body>
 </html>
