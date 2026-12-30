@@ -31,7 +31,7 @@
     .auth-gate {
       position: fixed;
       inset: 0;
-      background: var(--bg);
+      background: rgba(15, 23, 42, 0.55);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -46,7 +46,13 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 24px;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+    }
+    .auth-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
     }
     .auth-card h1 { font-size: 22px; color: var(--primary); }
     .auth-card p { font-size: 13px; color: var(--muted); margin: 6px 0 16px; }
@@ -225,6 +231,36 @@
       margin: 10px 0;
     }
     .video-meta { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .creator-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .creator-info { font-size: 13px; }
+    .creator-info strong { color: var(--primary); }
+    .comments-box {
+      border-top: 1px solid var(--border);
+      margin-top: 12px;
+      padding-top: 10px;
+    }
+    .comment-item {
+      font-size: 13px;
+      padding: 6px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .comment-item:last-child { border-bottom: none; }
+    .comment-meta { font-size: 11px; color: var(--muted); }
+    .comment-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
     .empty-state { text-align: center; color: var(--muted); font-size: 14px; padding: 40px 16px; }
 
     /* Call Modal */
@@ -270,10 +306,13 @@
 <body>
 
   <!-- Login / Sign-Up Gate -->
-  <div class="auth-gate" id="authGate">
+  <div class="auth-gate hidden" id="authGate">
     <div class="auth-card">
-      <h1>Glasol Connect</h1>
-      <p>Sign in to access private 1-to-1 chats and the video feed.</p>
+      <div class="auth-top">
+        <h1>Glasol Connect</h1>
+        <button type="button" class="btn" id="closeAuthBtn">Browse Feed</button>
+      </div>
+      <p>Sign in to post comments, upload videos, or send private 1-to-1 DMs.</p>
       <div class="auth-tabs">
         <button type="button" class="nav-btn active" id="authModeLogin">Sign In</button>
         <button type="button" class="nav-btn" id="authModeSignup">Create Account</button>
@@ -294,16 +333,16 @@
   <aside class="sidebar">
     <div class="brand">
       <h1>Glasol Connect</h1>
-      <p id="profileBadge">Not signed in</p>
+      <p id="profileBadge">Guest (public comments visible)</p>
     </div>
     <div class="nav-tabs">
-      <button type="button" class="nav-btn active" id="tabChats">Private DMs</button>
-      <button type="button" class="nav-btn" id="tabFeed">Video Feed</button>
+      <button type="button" class="nav-btn" id="tabChats">Private DMs</button>
+      <button type="button" class="nav-btn active" id="tabFeed">Video Feed</button>
     </div>
     <div class="contact-list" id="contactList"></div>
     <div class="sidebar-footer">
       <button type="button" class="btn btn-primary btn-full" id="addContactBtn">+ Start Private Chat</button>
-      <button type="button" class="btn btn-full" id="signOutBtn">Sign Out</button>
+      <button type="button" class="btn btn-full" id="authActionBtn">Sign In</button>
     </div>
   </aside>
 
@@ -311,7 +350,7 @@
   <main class="main">
     <header class="header">
       <div class="header-info">
-        <h2 id="headerTitle">Private Chat</h2>
+        <h2 id="headerTitle">Video Feed</h2>
         <div class="status-text" id="cloudStatus">Checking session...</div>
       </div>
       <div class="header-actions">
@@ -321,16 +360,16 @@
     </header>
 
     <!-- Chat View -->
-    <section class="view active" id="chatView">
+    <section class="view" id="chatView">
       <div class="messages" id="messagesList"></div>
       <form class="composer" id="messageForm">
-        <input type="text" class="input" id="messageInput" placeholder="Select a private chat first..." autocomplete="off" disabled />
+        <input type="text" class="input" id="messageInput" placeholder="Sign in and select a private chat..." autocomplete="off" disabled />
         <button type="submit" class="btn btn-primary" id="sendBtn" disabled>Send</button>
       </form>
     </section>
 
     <!-- Video Feed View -->
-    <section class="view" id="feedView">
+    <section class="view active" id="feedView">
       <div class="feed-scroll">
         <div class="card">
           <h3>Post a Video</h3>
@@ -378,13 +417,22 @@
     let authMode = 'login';
     let sessionUser = null;
     let myProfile = { handle: 'user', auth_user_id: null };
-    let contacts = []; // [{ auth_user_id, handle, thread_key }]
+    let contacts = [];
     let activeThread = null;
     let messages = [];
     let videos = [];
+    let commentsByVideo = {};
     let realtimeChannel = null;
 
     const $ = (id) => document.getElementById(id);
+
+    function openAuthModal(message = '') {
+      if (message) {
+        $('authMsg').textContent = message;
+        $('authMsg').classList.remove('ok');
+      }
+      $('authGate').classList.remove('hidden');
+    }
 
     function escapeHtml(str) {
       return String(str || '')
@@ -421,25 +469,35 @@
       const enabled = Boolean(sessionUser && activeThread);
       $('messageInput').disabled = !enabled;
       $('sendBtn').disabled = !enabled;
-      $('messageInput').placeholder = activeThread
-        ? `Message @${activeThread.handle} privately...`
-        : 'Click "+ Start Private Chat" to choose a person';
+      if (!sessionUser) {
+        $('messageInput').placeholder = 'Sign in to send private DMs...';
+      } else if (activeThread) {
+        $('messageInput').placeholder = `Message @${activeThread.handle} privately...`;
+      } else {
+        $('messageInput').placeholder = 'Click "+ Start Private Chat" to choose a person';
+      }
     }
 
     function updateHeaderAndStatus() {
       if (!sessionUser) {
-        $('profileBadge').textContent = 'Not signed in';
-        $('cloudStatus').textContent = 'Authentication required';
+        $('profileBadge').textContent = 'Guest (public comments visible)';
+        $('cloudStatus').textContent = 'Public feed & comments · Sign in to post or DM';
         $('cloudStatus').classList.remove('connected');
+        $('authActionBtn').textContent = 'Sign In';
         return;
       }
       $('profileBadge').textContent = `@${myProfile.handle} · ${sessionUser.email}`;
       $('cloudStatus').textContent = 'Authenticated · Private E2E-ready RLS active';
       $('cloudStatus').classList.add('connected');
+      $('authActionBtn').textContent = 'Sign Out';
     }
 
     function renderContacts() {
       const list = $('contactList');
+      if (!sessionUser) {
+        list.innerHTML = '<div class="empty-state" style="padding:18px 8px; font-size:12px;">Sign in to view your private 1-to-1 chats.</div>';
+        return;
+      }
       if (!contacts.length) {
         list.innerHTML = '<div class="empty-state" style="padding:18px 8px; font-size:12px;">No private chats yet.<br/>Click + Start Private Chat.</div>';
         return;
@@ -462,6 +520,10 @@
 
     function renderMessages() {
       const list = $('messagesList');
+      if (!sessionUser) {
+        list.innerHTML = '<div class="empty-state">Private 1-to-1 DMs require an account. Click <strong>Sign In</strong> to continue.</div>';
+        return;
+      }
       if (!activeThread) {
         list.innerHTML = '<div class="empty-state">No public lobby here. Click <strong>+ Start Private Chat</strong> and enter a friend\'s @handle.</div>';
         return;
@@ -493,14 +555,48 @@
         return;
       }
       list.innerHTML = videos
-        .map((v) => `
-          <div class="card video-card">
-            <h3>${escapeHtml(v.title)}</h3>
-            <div class="video-meta">Posted by @${escapeHtml(v.author_handle || 'member')} · ${v.created_at ? new Date(v.created_at).toLocaleString() : ''}</div>
-            <video src="${escapeHtml(v.video_url)}" controls playsinline></video>
-            ${v.caption ? `<p style="font-size:14px; margin-bottom:8px;">${escapeHtml(v.caption)}</p>` : ''}
-          </div>
-        `)
+        .map((v) => {
+          const isMe = sessionUser && v.author_id && v.author_id === sessionUser.id;
+          const vComments = commentsByVideo[v.id] || [];
+          const commentsHtml = vComments.length
+            ? vComments.map((c) => `
+                <div class="comment-item">
+                  <div class="comment-meta"><strong>@${escapeHtml(c.author_handle)}</strong> · ${c.created_at ? new Date(c.created_at).toLocaleString() : ''}</div>
+                  <div>${escapeHtml(c.body)}</div>
+                </div>
+              `).join('')
+            : '<div class="comment-meta" style="padding:4px 0;">No comments yet. Be the first!</div>';
+
+          return `
+            <div class="card video-card">
+              <div class="creator-bar">
+                <div class="creator-info">
+                  Posted by <strong>@${escapeHtml(v.author_handle || 'member')}</strong>
+                  <div class="comment-meta">${v.created_at ? new Date(v.created_at).toLocaleString() : ''}</div>
+                </div>
+                ${!isMe ? `
+                  <button type="button" class="btn btn-primary"
+                    onclick="chatWithAuthor('${escapeHtml(v.author_id || '')}', '${escapeHtml(v.author_handle || '')}')">
+                    Message
+                  </button>
+                ` : '<span class="comment-meta">Your post</span>'}
+              </div>
+
+              <h3>${escapeHtml(v.title)}</h3>
+              <video src="${escapeHtml(v.video_url)}" controls playsinline></video>
+              ${v.caption ? `<p style="font-size:14px; margin-bottom:8px;">${escapeHtml(v.caption)}</p>` : ''}
+
+              <div class="comments-box">
+                <div style="font-size:13px; font-weight:600; margin-bottom:4px;">Public Comments (${vComments.length})</div>
+                <div>${commentsHtml}</div>
+                <form class="comment-form" onsubmit="submitComment(event, '${escapeHtml(v.id)}')">
+                  <input type="text" class="input" name="commentBody" placeholder="${sessionUser ? 'Write a public comment...' : 'Sign in to post a comment...'}" required />
+                  <button type="submit" class="btn btn-primary">${sessionUser ? 'Post' : 'Sign in to Post'}</button>
+                </form>
+              </div>
+            </div>
+          `;
+        })
         .join('');
     }
 
@@ -531,6 +627,7 @@
     }
 
     async function loadThreadsAndContacts() {
+      if (!sessionUser) return;
       const { data: rows, error } = await sb
         .from('messages')
         .select('sender_id, recipient_id, thread_key, created_at')
@@ -568,7 +665,6 @@
       contacts = Array.from(threadMap.values());
       if (!activeThread && contacts.length > 0) {
         activeThread = contacts[0];
-        $('headerTitle').textContent = `Private DM — @${activeThread.handle}`;
       }
       renderContacts();
       updateComposerState();
@@ -615,8 +711,29 @@
       }
     }
 
+    async function loadComments() {
+      if (!videos.length) {
+        commentsByVideo = {};
+        return;
+      }
+      const videoIds = videos.map((v) => v.id);
+      const { data, error } = await sb
+        .from('video_comments')
+        .select('*')
+        .in('video_id', videoIds)
+        .order('created_at', { ascending: true });
+      if (error) {
+        console.error('Comment load error:', error);
+        return;
+      }
+      commentsByVideo = {};
+      (data || []).forEach((c) => {
+        if (!commentsByVideo[c.video_id]) commentsByVideo[c.video_id] = [];
+        commentsByVideo[c.video_id].push(c);
+      });
+    }
+
     async function loadVideos() {
-      if (!sessionUser) return;
       const { data, error } = await sb
         .from('video_posts')
         .select('*')
@@ -627,32 +744,111 @@
         return;
       }
       videos = data || [];
+      await loadComments();
       renderVideos();
     }
+
+    window.submitComment = async function (event, videoId) {
+      event.preventDefault();
+      if (!sessionUser) {
+        openAuthModal('Please sign in or create an account to post a comment.');
+        return;
+      }
+      const input = event.target.querySelector('input[name="commentBody"]');
+      const body = input.value.trim();
+      if (!body) return;
+      input.disabled = true;
+
+      const { error } = await sb.from('video_comments').insert([{
+        video_id: videoId,
+        author_id: sessionUser.id,
+        author_handle: myProfile.handle,
+        body
+      }]);
+
+      input.disabled = false;
+      if (error) {
+        alert('Could not post comment: ' + error.message);
+        return;
+      }
+      input.value = '';
+      await loadComments();
+      renderVideos();
+    };
+
+    window.chatWithAuthor = async function (authorId, authorHandle) {
+      if (!sessionUser) {
+        openAuthModal('Please sign in to message this creator privately.');
+        return;
+      }
+      let peerId = authorId;
+      let peerHandle = authorHandle;
+
+      if (!peerId && peerHandle) {
+        const { data: peer } = await sb
+          .from('profiles')
+          .select('auth_user_id, handle')
+          .eq('handle', cleanHandle(peerHandle))
+          .maybeSingle();
+        if (peer) {
+          peerId = peer.auth_user_id;
+          peerHandle = peer.handle;
+        }
+      }
+
+      if (!peerId) return alert('Could not find this creator profile.');
+      if (peerId === sessionUser.id) return alert('This is your own video.');
+
+      const key = makeThreadKey(sessionUser.id, peerId);
+      const existing = contacts.find((c) => c.thread_key === key);
+      activeThread = existing || { auth_user_id: peerId, handle: peerHandle, thread_key: key };
+      if (!existing) contacts.unshift(activeThread);
+
+      $('tabChats').click();
+      $('headerTitle').textContent = `Private DM — @${activeThread.handle}`;
+      renderContacts();
+      updateComposerState();
+      await loadMessages();
+    };
 
     function subscribeRealtime() {
       if (realtimeChannel) {
         sb.removeChannel(realtimeChannel);
         realtimeChannel = null;
       }
-      if (!sessionUser) return;
-      realtimeChannel = sb
-        .channel('glasol-private-live')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+      const channel = sb
+        .channel('glasol-public-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'video_posts' }, () => {
+          loadVideos();
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'video_comments' }, () => {
+          loadComments().then(renderVideos);
+        });
+
+      if (sessionUser) {
+        channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
           const row = payload.new;
           if (row.sender_id !== sessionUser.id && row.recipient_id !== sessionUser.id) return;
           if (!messages.some((m) => m.id === row.id)) messages.push(row);
           loadThreadsAndContacts().then(renderMessages);
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'video_posts' }, () => {
-          loadVideos();
-        })
-        .subscribe();
+        });
+      }
+
+      realtimeChannel = channel.subscribe();
     }
 
     // Auth listeners
     $('authModeLogin').addEventListener('click', () => setAuthMode('login'));
     $('authModeSignup').addEventListener('click', () => setAuthMode('signup'));
+    $('closeAuthBtn').addEventListener('click', () => $('authGate').classList.add('hidden'));
+
+    $('authActionBtn').addEventListener('click', async () => {
+      if (sessionUser) {
+        await sb.auth.signOut();
+      } else {
+        openAuthModal();
+      }
+    });
 
     $('authForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -681,12 +877,12 @@
       }
     });
 
-    $('signOutBtn').addEventListener('click', async () => {
-      await sb.auth.signOut();
-    });
-
     // Navigation & actions
     $('tabChats').addEventListener('click', () => {
+      if (!sessionUser) {
+        openAuthModal('Sign in to open your private 1-to-1 DMs.');
+        return;
+      }
       $('tabChats').classList.add('active');
       $('tabFeed').classList.remove('active');
       $('chatView').classList.add('active');
@@ -704,7 +900,10 @@
     });
 
     $('setHandleBtn').addEventListener('click', async () => {
-      if (!sessionUser) return;
+      if (!sessionUser) {
+        openAuthModal('Sign in to set your @handle.');
+        return;
+      }
       const next = prompt('Enter your new @handle:', myProfile.handle);
       if (!next) return;
       const cleaned = cleanHandle(next);
@@ -717,7 +916,10 @@
     });
 
     $('addContactBtn').addEventListener('click', async () => {
-      if (!sessionUser) return;
+      if (!sessionUser) {
+        openAuthModal('Sign in to start a private chat.');
+        return;
+      }
       const raw = prompt('Enter the exact @handle of the person you want to message privately:');
       if (!raw) return;
       const targetHandle = cleanHandle(raw);
@@ -749,6 +951,10 @@
 
     $('messageForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!sessionUser) {
+        openAuthModal('Sign in to send private messages.');
+        return;
+      }
       const text = $('messageInput').value.trim();
       if (!text) return;
       $('messageInput').value = '';
@@ -757,7 +963,10 @@
 
     $('videoUploadForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!sessionUser) return;
+      if (!sessionUser) {
+        openAuthModal('Sign in to upload a video to the feed.');
+        return;
+      }
       const status = $('uploadStatus');
       const file = $('videoFile').files[0];
       const title = $('videoTitle').value.trim();
@@ -780,6 +989,7 @@
 
       const { data: pubData } = sb.storage.from('glasol-videos').getPublicUrl(path);
       const { error: dbErr } = await sb.from('video_posts').insert([{
+        author_id: sessionUser.id,
         author_handle: myProfile.handle,
         title,
         caption,
@@ -801,6 +1011,10 @@
     // Camera preview modal
     let localStream = null;
     $('videoCallBtn').addEventListener('click', async () => {
+      if (!sessionUser) {
+        openAuthModal('Sign in to start a video call.');
+        return;
+      }
       $('callModal').classList.add('active');
       $('callStatus').textContent = 'Starting camera...';
       try {
@@ -827,12 +1041,11 @@
         contacts = [];
         activeThread = null;
         messages = [];
-        videos = [];
-        $('authGate').classList.remove('hidden');
         updateHeaderAndStatus();
         renderContacts();
         renderMessages();
         updateComposerState();
+        await loadVideos();
         subscribeRealtime();
         return;
       }
