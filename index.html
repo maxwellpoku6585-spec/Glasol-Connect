@@ -78,18 +78,18 @@
     .brand p { font-size: 12px; color: var(--muted); margin-top: 2px; word-break: break-word; }
     .nav-tabs {
       display: flex;
-      gap: 8px;
-      padding: 12px 16px;
+      gap: 6px;
+      padding: 12px 14px;
       border-bottom: 1px solid var(--border);
     }
     .nav-btn {
       flex: 1;
-      padding: 8px 12px;
+      padding: 8px 8px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -156,7 +156,7 @@
     .header-info h2 { font-size: 16px; }
     .status-text { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .status-text.connected { color: var(--success); font-weight: 600; }
-    .header-actions { display: flex; gap: 8px; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
     /* Views */
     .view { flex: 1; display: none; flex-direction: column; overflow: hidden; }
@@ -230,7 +230,6 @@
       border-radius: 8px;
       margin: 10px 0;
     }
-    .video-meta { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
     .creator-bar {
       display: flex;
       justify-content: space-between;
@@ -312,7 +311,7 @@
         <h1>Glasol Connect</h1>
         <button type="button" class="btn" id="closeAuthBtn">Browse Feed</button>
       </div>
-      <p>Sign in to post comments, upload videos, or send private 1-to-1 DMs.</p>
+      <p>Sign in to post comments, upload videos, join group chats, or send private DMs.</p>
       <div class="auth-tabs">
         <button type="button" class="nav-btn active" id="authModeLogin">Sign In</button>
         <button type="button" class="nav-btn" id="authModeSignup">Create Account</button>
@@ -336,12 +335,14 @@
       <p id="profileBadge">Guest (public comments visible)</p>
     </div>
     <div class="nav-tabs">
-      <button type="button" class="nav-btn" id="tabChats">Private DMs</button>
-      <button type="button" class="nav-btn active" id="tabFeed">Video Feed</button>
+      <button type="button" class="nav-btn" id="tabChats">DMs</button>
+      <button type="button" class="nav-btn" id="tabGroups">Groups</button>
+      <button type="button" class="nav-btn active" id="tabFeed">Feed</button>
     </div>
     <div class="contact-list" id="contactList"></div>
     <div class="sidebar-footer">
-      <button type="button" class="btn btn-primary btn-full" id="addContactBtn">+ Start Private Chat</button>
+      <button type="button" class="btn btn-primary btn-full" id="createGroupBtn">+ Create Group</button>
+      <button type="button" class="btn btn-full" id="addContactBtn">+ Start Private Chat</button>
       <button type="button" class="btn btn-full" id="authActionBtn">Sign In</button>
     </div>
   </aside>
@@ -354,16 +355,17 @@
         <div class="status-text" id="cloudStatus">Checking session...</div>
       </div>
       <div class="header-actions">
+        <button type="button" class="btn" id="addMemberBtn" style="display:none;">Add Member</button>
         <button type="button" class="btn" id="setHandleBtn">Set Handle</button>
         <button type="button" class="btn btn-primary" id="videoCallBtn">Video Call</button>
       </div>
     </header>
 
-    <!-- Chat View -->
+    <!-- Chat View (Shared by Private DMs and Group Chats) -->
     <section class="view" id="chatView">
       <div class="messages" id="messagesList"></div>
       <form class="composer" id="messageForm">
-        <input type="text" class="input" id="messageInput" placeholder="Sign in and select a private chat..." autocomplete="off" disabled />
+        <input type="text" class="input" id="messageInput" placeholder="Sign in and select a chat..." autocomplete="off" disabled />
         <button type="submit" class="btn btn-primary" id="sendBtn" disabled>Send</button>
       </form>
     </section>
@@ -417,8 +419,11 @@
     let authMode = 'login';
     let sessionUser = null;
     let myProfile = { handle: 'user', auth_user_id: null };
+    let chatMode = 'dm'; // 'dm' | 'group'
     let contacts = [];
+    let groups = [];
     let activeThread = null;
+    let activeGroup = null;
     let messages = [];
     let videos = [];
     let commentsByVideo = {};
@@ -465,44 +470,79 @@
       $('authMsg').classList.remove('ok');
     }
 
+    function syncAddMemberButton() {
+      const show = Boolean(sessionUser && chatMode === 'group' && activeGroup);
+      $('addMemberBtn').style.display = show ? 'inline-block' : 'none';
+    }
+
     function updateComposerState() {
-      const enabled = Boolean(sessionUser && activeThread);
+      const hasTarget = chatMode === 'group' ? Boolean(activeGroup) : Boolean(activeThread);
+      const enabled = Boolean(sessionUser && hasTarget);
       $('messageInput').disabled = !enabled;
       $('sendBtn').disabled = !enabled;
       if (!sessionUser) {
-        $('messageInput').placeholder = 'Sign in to send private DMs...';
-      } else if (activeThread) {
-        $('messageInput').placeholder = `Message @${activeThread.handle} privately...`;
+        $('messageInput').placeholder = 'Sign in to send messages...';
+      } else if (chatMode === 'group') {
+        $('messageInput').placeholder = activeGroup
+          ? `Message #${activeGroup.name}...`
+          : 'Select or create a group chat first';
       } else {
-        $('messageInput').placeholder = 'Click "+ Start Private Chat" to choose a person';
+        $('messageInput').placeholder = activeThread
+          ? `Message @${activeThread.handle} privately...`
+          : 'Click "+ Start Private Chat" to choose a person';
       }
+      syncAddMemberButton();
     }
 
     function updateHeaderAndStatus() {
       if (!sessionUser) {
         $('profileBadge').textContent = 'Guest (public comments visible)';
-        $('cloudStatus').textContent = 'Public feed & comments · Sign in to post or DM';
+        $('cloudStatus').textContent = 'Public feed & comments · Sign in to post, chat, or create groups';
         $('cloudStatus').classList.remove('connected');
         $('authActionBtn').textContent = 'Sign In';
+        syncAddMemberButton();
         return;
       }
       $('profileBadge').textContent = `@${myProfile.handle} · ${sessionUser.email}`;
-      $('cloudStatus').textContent = 'Authenticated · Private E2E-ready RLS active';
+      $('cloudStatus').textContent = 'Authenticated · Private DMs & Group RLS active';
       $('cloudStatus').classList.add('connected');
       $('authActionBtn').textContent = 'Sign Out';
+      syncAddMemberButton();
     }
 
-    function renderContacts() {
+    function renderSidebarList() {
       const list = $('contactList');
       if (!sessionUser) {
-        list.innerHTML = '<div class="empty-state" style="padding:18px 8px; font-size:12px;">Sign in to view your private 1-to-1 chats.</div>';
+        list.innerHTML = '<div class="empty-state" style="padding:18px 8px; font-size:12px;">Sign in to view private DMs and group chats.</div>';
         return;
       }
+
+      list.innerHTML = '';
+      if (chatMode === 'group') {
+        if (!groups.length) {
+          list.innerHTML = '<div class="empty-state" style="padding:18px 8px; font-size:12px;">No groups yet.<br/>Click + Create Group.</div>';
+          return;
+        }
+        groups.forEach((g) => {
+          const div = document.createElement('div');
+          div.className = 'contact-item' + (activeGroup && activeGroup.id === g.id ? ' active' : '');
+          div.textContent = `# ${g.name}`;
+          div.addEventListener('click', async () => {
+            activeGroup = g;
+            $('headerTitle').textContent = `Group — ${g.name}`;
+            updateComposerState();
+            renderSidebarList();
+            await loadGroupMessages();
+          });
+          list.appendChild(div);
+        });
+        return;
+      }
+
       if (!contacts.length) {
         list.innerHTML = '<div class="empty-state" style="padding:18px 8px; font-size:12px;">No private chats yet.<br/>Click + Start Private Chat.</div>';
         return;
       }
-      list.innerHTML = '';
       contacts.forEach((c) => {
         const div = document.createElement('div');
         div.className = 'contact-item' + (activeThread && activeThread.thread_key === c.thread_key ? ' active' : '');
@@ -511,7 +551,7 @@
           activeThread = c;
           $('headerTitle').textContent = `Private DM — @${c.handle}`;
           updateComposerState();
-          renderContacts();
+          renderSidebarList();
           await loadMessages();
         });
         list.appendChild(div);
@@ -521,9 +561,37 @@
     function renderMessages() {
       const list = $('messagesList');
       if (!sessionUser) {
-        list.innerHTML = '<div class="empty-state">Private 1-to-1 DMs require an account. Click <strong>Sign In</strong> to continue.</div>';
+        list.innerHTML = '<div class="empty-state">DMs and group chats require an account. Click <strong>Sign In</strong> to continue.</div>';
         return;
       }
+
+      if (chatMode === 'group') {
+        if (!activeGroup) {
+          list.innerHTML = '<div class="empty-state">Click <strong>+ Create Group</strong> to start a group chat.</div>';
+          return;
+        }
+        const key = `group:${activeGroup.id}`;
+        const filtered = messages.filter((m) => m.thread_key === key);
+        if (!filtered.length) {
+          list.innerHTML = `<div class="empty-state">No messages in <strong>${escapeHtml(activeGroup.name)}</strong> yet.</div>`;
+          return;
+        }
+        list.innerHTML = filtered
+          .map((m) => {
+            const isMine = m.sender_id === sessionUser.id;
+            const time = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+            return `
+              <div class="msg ${isMine ? 'mine' : ''}">
+                <div class="msg-meta">${isMine ? 'You' : '@' + escapeHtml(m.sender_handle || 'member')} ${time ? '· ' + time : ''}</div>
+                <div>${escapeHtml(m.body)}</div>
+              </div>
+            `;
+          })
+          .join('');
+        list.scrollTop = list.scrollHeight;
+        return;
+      }
+
       if (!activeThread) {
         list.innerHTML = '<div class="empty-state">No public lobby here. Click <strong>+ Start Private Chat</strong> and enter a friend\'s @handle.</div>';
         return;
@@ -666,8 +734,45 @@
       if (!activeThread && contacts.length > 0) {
         activeThread = contacts[0];
       }
-      renderContacts();
+      renderSidebarList();
       updateComposerState();
+    }
+
+    async function loadGroups() {
+      if (!sessionUser) {
+        groups = [];
+        activeGroup = null;
+        return;
+      }
+      const { data: memberships, error: memErr } = await sb
+        .from('group_members')
+        .select('group_id')
+        .eq('user_id', sessionUser.id);
+      if (memErr) {
+        console.error('Group membership error:', memErr);
+        return;
+      }
+
+      const ids = (memberships || []).map((m) => m.group_id);
+      if (!ids.length) {
+        groups = [];
+        activeGroup = null;
+        return;
+      }
+
+      const { data, error } = await sb
+        .from('group_chats')
+        .select('*')
+        .in('id', ids)
+        .order('created_at', { ascending: false });
+      if (error) {
+        console.error('Groups load error:', error);
+        return;
+      }
+      groups = data || [];
+      if (!activeGroup && groups.length > 0) {
+        activeGroup = groups[0];
+      }
     }
 
     async function loadMessages() {
@@ -686,7 +791,31 @@
         console.error('Messages error:', error);
         return;
       }
-      messages = data || [];
+      const otherMessages = messages.filter((m) => String(m.thread_key || '').startsWith('group:'));
+      messages = [...otherMessages, ...(data || [])];
+      renderMessages();
+    }
+
+    async function loadGroupMessages() {
+      if (!sessionUser || !activeGroup) {
+        renderMessages();
+        return;
+      }
+      const { data, error } = await sb
+        .from('group_messages')
+        .select('*')
+        .eq('group_id', activeGroup.id)
+        .order('created_at', { ascending: true })
+        .limit(200);
+
+      if (error) {
+        console.error('Group messages error:', error);
+        return;
+      }
+      const groupKey = `group:${activeGroup.id}`;
+      const otherMessages = messages.filter((m) => m.thread_key !== groupKey);
+      const mapped = (data || []).map((m) => ({ ...m, thread_key: groupKey }));
+      messages = [...otherMessages, ...mapped];
       renderMessages();
     }
 
@@ -709,6 +838,101 @@
         messages.push(data);
         renderMessages();
       }
+    }
+
+    async function sendGroupMessage(body) {
+      if (!sessionUser || !activeGroup) return;
+      const { data, error } = await sb
+        .from('group_messages')
+        .insert([{
+          group_id: activeGroup.id,
+          sender_id: sessionUser.id,
+          sender_handle: myProfile.handle,
+          body
+        }])
+        .select()
+        .single();
+      if (error) {
+        alert('Could not send group message: ' + error.message);
+        return;
+      }
+      if (data) {
+        const mapped = { ...data, thread_key: `group:${data.group_id}` };
+        if (!messages.some((m) => m.id === mapped.id)) messages.push(mapped);
+        renderMessages();
+      }
+    }
+
+    async function createGroupFlow() {
+      if (!sessionUser) {
+        openAuthModal('Sign in to create a group chat.');
+        return;
+      }
+      const name = (prompt('Group name (e.g. Glasol Builders):') || '').trim();
+      if (!name) return;
+
+      const rawHandles = (prompt('Invite @handles (comma-separated, optional):') || '').trim();
+      const invitedHandles = rawHandles
+        ? rawHandles.split(',').map((h) => cleanHandle(h)).filter(Boolean)
+        : [];
+
+      const { data: group, error: gErr } = await sb
+        .from('group_chats')
+        .insert([{ name, created_by: sessionUser.id }])
+        .select()
+        .single();
+      if (gErr) return alert('Could not create group: ' + gErr.message);
+
+      const memberIds = new Set([sessionUser.id]);
+      if (invitedHandles.length) {
+        const { data: peers } = await sb
+          .from('profiles')
+          .select('auth_user_id, handle')
+          .in('handle', invitedHandles);
+        (peers || []).forEach((p) => {
+          if (p.auth_user_id) memberIds.add(p.auth_user_id);
+        });
+      }
+
+      const rows = Array.from(memberIds).map((user_id) => ({
+        group_id: group.id,
+        user_id,
+        role: user_id === sessionUser.id ? 'admin' : 'member'
+      }));
+      const { error: mErr } = await sb.from('group_members').insert(rows);
+      if (mErr) return alert('Group created, but adding members failed: ' + mErr.message);
+
+      chatMode = 'group';
+      activeGroup = group;
+      await loadGroups();
+      switchToChatView();
+      $('headerTitle').textContent = `Group — ${group.name}`;
+      renderSidebarList();
+      updateComposerState();
+      await loadGroupMessages();
+    }
+
+    async function addMemberToActiveGroup() {
+      if (!sessionUser || !activeGroup) return;
+      const raw = prompt(`Enter @handle to add to "${activeGroup.name}":`);
+      if (!raw) return;
+      const targetHandle = cleanHandle(raw);
+
+      const { data: peer, error } = await sb
+        .from('profiles')
+        .select('auth_user_id, handle')
+        .eq('handle', targetHandle)
+        .maybeSingle();
+
+      if (error || !peer || !peer.auth_user_id) {
+        return alert(`No registered user found with @${targetHandle}.`);
+      }
+
+      const { error: insErr } = await sb
+        .from('group_members')
+        .upsert([{ group_id: activeGroup.id, user_id: peer.auth_user_id, role: 'member' }], { onConflict: 'group_id,user_id' });
+      if (insErr) return alert('Could not add member: ' + insErr.message);
+      alert(`Added @${peer.handle} to ${activeGroup.name}.`);
     }
 
     async function loadComments() {
@@ -799,17 +1023,27 @@
       if (!peerId) return alert('Could not find this creator profile.');
       if (peerId === sessionUser.id) return alert('This is your own video.');
 
+      chatMode = 'dm';
       const key = makeThreadKey(sessionUser.id, peerId);
       const existing = contacts.find((c) => c.thread_key === key);
       activeThread = existing || { auth_user_id: peerId, handle: peerHandle, thread_key: key };
       if (!existing) contacts.unshift(activeThread);
 
-      $('tabChats').click();
+      switchToChatView();
       $('headerTitle').textContent = `Private DM — @${activeThread.handle}`;
-      renderContacts();
+      renderSidebarList();
       updateComposerState();
       await loadMessages();
     };
+
+    function switchToChatView() {
+      $('tabChats').classList.toggle('active', chatMode === 'dm');
+      $('tabGroups').classList.toggle('active', chatMode === 'group');
+      $('tabFeed').classList.remove('active');
+      $('chatView').classList.add('active');
+      $('feedView').classList.remove('active');
+      syncAddMemberButton();
+    }
 
     function subscribeRealtime() {
       if (realtimeChannel) {
@@ -826,12 +1060,24 @@
         });
 
       if (sessionUser) {
-        channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
-          const row = payload.new;
-          if (row.sender_id !== sessionUser.id && row.recipient_id !== sessionUser.id) return;
-          if (!messages.some((m) => m.id === row.id)) messages.push(row);
-          loadThreadsAndContacts().then(renderMessages);
-        });
+        channel
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+            const row = payload.new;
+            if (row.sender_id !== sessionUser.id && row.recipient_id !== sessionUser.id) return;
+            if (!messages.some((m) => m.id === row.id)) messages.push(row);
+            loadThreadsAndContacts().then(renderMessages);
+          })
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'group_messages' }, (payload) => {
+            const row = payload.new;
+            const key = `group:${row.group_id}`;
+            if (!groups.some((g) => g.id === row.group_id)) return;
+            if (!messages.some((m) => m.id === row.id)) {
+              messages.push({ ...row, thread_key: key });
+            }
+            if (chatMode === 'group' && activeGroup?.id === row.group_id) {
+              renderMessages();
+            }
+          });
       }
 
       realtimeChannel = channel.subscribe();
@@ -878,26 +1124,46 @@
     });
 
     // Navigation & actions
-    $('tabChats').addEventListener('click', () => {
+    $('tabChats').addEventListener('click', async () => {
       if (!sessionUser) {
         openAuthModal('Sign in to open your private 1-to-1 DMs.');
         return;
       }
-      $('tabChats').classList.add('active');
-      $('tabFeed').classList.remove('active');
-      $('chatView').classList.add('active');
-      $('feedView').classList.remove('active');
+      chatMode = 'dm';
+      switchToChatView();
       $('headerTitle').textContent = activeThread ? `Private DM — @${activeThread.handle}` : 'Private Chat';
+      renderSidebarList();
+      updateComposerState();
+      await loadMessages();
+    });
+
+    $('tabGroups').addEventListener('click', async () => {
+      if (!sessionUser) {
+        openAuthModal('Sign in to view and create group chats.');
+        return;
+      }
+      chatMode = 'group';
+      switchToChatView();
+      await loadGroups();
+      $('headerTitle').textContent = activeGroup ? `Group — ${activeGroup.name}` : 'Group Chats';
+      renderSidebarList();
+      updateComposerState();
+      await loadGroupMessages();
     });
 
     $('tabFeed').addEventListener('click', () => {
       $('tabFeed').classList.add('active');
       $('tabChats').classList.remove('active');
+      $('tabGroups').classList.remove('active');
       $('feedView').classList.add('active');
       $('chatView').classList.remove('active');
       $('headerTitle').textContent = 'Video Feed';
+      syncAddMemberButton();
       loadVideos();
     });
+
+    $('createGroupBtn').addEventListener('click', createGroupFlow);
+    $('addMemberBtn').addEventListener('click', addMemberToActiveGroup);
 
     $('setHandleBtn').addEventListener('click', async () => {
       if (!sessionUser) {
@@ -937,14 +1203,15 @@
         return alert('You cannot start a private DM with yourself.');
       }
 
+      chatMode = 'dm';
       const key = makeThreadKey(sessionUser.id, peer.auth_user_id);
       const existing = contacts.find((c) => c.thread_key === key);
       activeThread = existing || { auth_user_id: peer.auth_user_id, handle: peer.handle, thread_key: key };
       if (!existing) contacts.unshift(activeThread);
 
-      $('tabChats').click();
+      switchToChatView();
       $('headerTitle').textContent = `Private DM — @${activeThread.handle}`;
-      renderContacts();
+      renderSidebarList();
       updateComposerState();
       await loadMessages();
     });
@@ -952,13 +1219,17 @@
     $('messageForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!sessionUser) {
-        openAuthModal('Sign in to send private messages.');
+        openAuthModal('Sign in to send messages.');
         return;
       }
       const text = $('messageInput').value.trim();
       if (!text) return;
       $('messageInput').value = '';
-      await sendMessage(text);
+      if (chatMode === 'group') {
+        await sendGroupMessage(text);
+      } else {
+        await sendMessage(text);
+      }
     });
 
     $('videoUploadForm').addEventListener('submit', async (e) => {
@@ -1039,10 +1310,12 @@
       sessionUser = session?.user || null;
       if (!sessionUser) {
         contacts = [];
+        groups = [];
         activeThread = null;
+        activeGroup = null;
         messages = [];
         updateHeaderAndStatus();
-        renderContacts();
+        renderSidebarList();
         renderMessages();
         updateComposerState();
         await loadVideos();
@@ -1052,7 +1325,9 @@
       $('authGate').classList.add('hidden');
       await ensureMyProfile(sessionUser.user_metadata?.handle);
       await loadThreadsAndContacts();
+      await loadGroups();
       await loadMessages();
+      await loadGroupMessages();
       await loadVideos();
       subscribeRealtime();
     }
