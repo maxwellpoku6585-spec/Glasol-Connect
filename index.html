@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Glasol Connect</title>
+  <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
       --primary: #1d4ed8;
@@ -374,6 +375,7 @@
         <div class="status-text" id="cloudStatus">Checking session...</div>
       </div>
       <div class="header-actions">
+        <button type="button" class="btn" id="enablePushBtn">Enable Alerts</button>
         <button type="button" class="btn" id="addMemberBtn" style="display:none;">Add Member</button>
         <button type="button" class="btn" id="setHandleBtn">Set Handle</button>
         <button type="button" class="btn btn-primary" id="videoCallBtn">Video Call</button>
@@ -453,6 +455,7 @@
     const SUPABASE_URL = 'https://ltkxfmnjwsrmgzfgtwpj.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_E8XYU_HOPfAfc6c4bs2Njg_tSukT_JU';
     const REDIRECT_URL = 'https://maxwellpoku6585-spec.github.io/Glasol-Connect/';
+    const VAPID_PUBLIC_KEY = 'REPLACE_WITH_YOUR_VAPID_PUBLIC_KEY';
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -471,6 +474,54 @@
     let realtimeChannel = null;
 
     const $ = (id) => document.getElementById(id);
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = atob(base64);
+      return Uint8Array.from([...rawData].map((ch) => ch.charCodeAt(0)));
+    }
+
+    async function enablePushNotifications() {
+      if (!sessionUser) return openAuthModal('Sign in to enable message notifications.');
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        return alert('Push notifications are not supported in this browser.');
+      }
+      if (!VAPID_PUBLIC_KEY || VAPID_PUBLIC_KEY === 'REPLACE_WITH_YOUR_VAPID_PUBLIC_KEY') {
+        return alert('Set your real VAPID_PUBLIC_KEY in index.html first.');
+      }
+
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        return alert('Notifications were blocked. Enable them in your browser/device settings.');
+      }
+
+      const reg = await navigator.serviceWorker.register('./sw.js');
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+
+      const json = sub.toJSON();
+      const { error } = await sb.from('push_subscriptions').upsert(
+        [{
+          user_id: sessionUser.id,
+          endpoint: json.endpoint,
+          p256dh: json.keys.p256dh,
+          auth: json.keys.auth,
+          user_agent: navigator.userAgent,
+          updated_at: new Date().toISOString()
+        }],
+        { onConflict: 'endpoint' }
+      );
+
+      if (error) return alert('Could not save notification subscription: ' + error.message);
+      $('enablePushBtn').textContent = 'Alerts On';
+      alert('Background notifications enabled for this device.');
+    }
 
     function openAuthModal(message = '') {
       if (message) {
@@ -1124,6 +1175,7 @@
       loadAds();
     });
 
+    $('enablePushBtn').addEventListener('click', enablePushNotifications);
     $('createGroupBtn').addEventListener('click', createGroupFlow);
     $('addMemberBtn').addEventListener('click', addMemberToActiveGroup);
 
