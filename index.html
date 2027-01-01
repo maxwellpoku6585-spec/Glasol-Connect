@@ -189,6 +189,7 @@
       align-self: flex-end;
     }
     .msg-meta { font-size: 11px; opacity: 0.75; margin-bottom: 4px; }
+    .msg-seen { font-weight: 600; opacity: 0.95; }
     .composer {
       background: var(--card);
       border-top: 1px solid var(--border);
@@ -552,6 +553,28 @@
       return [idA, idB].sort().join('__');
     }
 
+    async function markMessagesAsSeen(otherUserId) {
+      if (!sessionUser || !otherUserId) return;
+      const nowIso = new Date().toISOString();
+      const { error } = await sb
+        .from('messages')
+        .update({ read_at: nowIso })
+        .eq('sender_id', otherUserId)
+        .eq('recipient_id', sessionUser.id)
+        .is('read_at', null);
+
+      if (error) {
+        console.error('Seen update error:', error);
+        return;
+      }
+
+      messages = messages.map((m) => (
+        m.sender_id === otherUserId && m.recipient_id === sessionUser.id && !m.read_at
+          ? { ...m, read_at: nowIso }
+          : m
+      ));
+    }
+
     function setAuthMode(mode) {
       authMode = mode;
       $('authModeLogin').classList.toggle('active', mode === 'login');
@@ -652,6 +675,7 @@
           $('headerTitle').textContent = `Private DM — @${c.handle}`;
           updateComposerState();
           renderSidebarList();
+          await markMessagesAsSeen(c.auth_user_id);
           await loadMessages();
         });
         list.appendChild(div);
@@ -702,9 +726,12 @@
       list.innerHTML = filtered.map((m) => {
         const isMine = m.sender_id === sessionUser.id;
         const time = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+        const seenHtml = isMine
+          ? ` · <span class="msg-seen">${m.read_at ? '✓✓ Seen' : '✓ Sent'}</span>`
+          : '';
         return `
           <div class="msg ${isMine ? 'mine' : ''}">
-            <div class="msg-meta">${isMine ? 'You' : '@' + escapeHtml(activeThread.handle)} ${time ? '· ' + time : ''}</div>
+            <div class="msg-meta">${isMine ? 'You' : '@' + escapeHtml(activeThread.handle)} ${time ? '· ' + time : ''}${seenHtml}</div>
             <div>${escapeHtml(m.body)}</div>
           </div>
         `;
@@ -894,6 +921,9 @@
       if (error) return console.error('Messages error:', error);
       const otherMessages = messages.filter((m) => String(m.thread_key || '').startsWith('group:'));
       messages = [...otherMessages, ...(data || [])];
+      if (chatMode === 'dm' && $('chatView').classList.contains('active') && document.visibilityState === 'visible') {
+        await markMessagesAsSeen(activeThread.auth_user_id);
+      }
       renderMessages();
     }
 
@@ -1076,6 +1106,7 @@
       $('headerTitle').textContent = `Private DM — @${activeThread.handle}`;
       renderSidebarList();
       updateComposerState();
+      await markMessagesAsSeen(activeThread.auth_user_id);
       await loadMessages();
     };
 
@@ -1092,11 +1123,34 @@
 
       if (sessionUser) {
         channel
-          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async (payload) => {
             const row = payload.new;
             if (row.sender_id !== sessionUser.id && row.recipient_id !== sessionUser.id) return;
             if (!messages.some((m) => m.id === row.id)) messages.push(row);
-            loadThreadsAndContacts().then(renderMessages);
+            await loadThreadsAndContacts();
+            const isViewingThisDm =
+              chatMode === 'dm' &&
+              $('chatView').classList.contains('active') &&
+              document.visibilityState === 'visible' &&
+              activeThread &&
+              row.thread_key === activeThread.thread_key;
+            if (isViewingThisDm && row.recipient_id === sessionUser.id && !row.read_at) {
+              await markMessagesAsSeen(row.sender_id);
+            }
+            renderMessages();
+          })
+          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, (payload) => {
+            const row = payload.new;
+            if (row.sender_id !== sessionUser.id && row.recipient_id !== sessionUser.id) return;
+            const idx = messages.findIndex((m) => m.id === row.id);
+            if (idx !== -1) {
+              messages[idx] = { ...messages[idx], ...row };
+            } else {
+              messages.push(row);
+            }
+            if (chatMode === 'dm' && $('chatView').classList.contains('active')) {
+              renderMessages();
+            }
           })
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'group_messages' }, (payload) => {
             const row = payload.new;
@@ -1149,6 +1203,7 @@
       $('headerTitle').textContent = activeThread ? `Private DM — @${activeThread.handle}` : 'Private Chat';
       renderSidebarList();
       updateComposerState();
+      if (activeThread) await markMessagesAsSeen(activeThread.auth_user_id);
       await loadMessages();
     });
 
@@ -1210,6 +1265,7 @@
       $('headerTitle').textContent = `Private DM — @${activeThread.handle}`;
       renderSidebarList();
       updateComposerState();
+      await markMessagesAsSeen(activeThread.auth_user_id);
       await loadMessages();
     });
 
@@ -1336,6 +1392,19 @@
         localStream = null;
       }
       $('callModal').classList.remove('active');
+    });
+
+    document.addEventListener('visibilitychange', async () => {
+      if (
+        document.visibilityState === 'visible' &&
+        sessionUser &&
+        chatMode === 'dm' &&
+        $('chatView').classList.contains('active') &&
+        activeThread
+      ) {
+        await markMessagesAsSeen(activeThread.auth_user_id);
+        renderMessages();
+      }
     });
 
     // Session boot
