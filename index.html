@@ -79,20 +79,21 @@
     .brand p { font-size: 12px; color: var(--muted); margin-top: 2px; word-break: break-word; }
     .nav-tabs {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      padding: 12px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      padding: 10px;
       border-bottom: 1px solid var(--border);
     }
     .nav-btn {
-      padding: 8px 6px;
+      padding: 8px 4px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
     .nav-btn.active {
       background: var(--primary);
@@ -207,7 +208,7 @@
     }
     .input:focus { border-color: var(--primary); }
 
-    /* Video Feed & Marketplace Views */
+    /* Video Feed, Marketplace & Create Views */
     .feed-scroll {
       flex: 1;
       overflow-y: auto;
@@ -215,6 +216,17 @@
       max-width: 760px;
       width: 100%;
       margin: 0 auto;
+    }
+    .section-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .section-banner p {
+      font-size: 13px;
+      color: var(--muted);
     }
     .card {
       background: var(--card);
@@ -359,6 +371,7 @@
       <button type="button" class="nav-btn" id="tabGroups">Groups</button>
       <button type="button" class="nav-btn active" id="tabFeed">Feed</button>
       <button type="button" class="nav-btn" id="tabMarket">Market</button>
+      <button type="button" class="nav-btn" id="tabCreate">Create</button>
     </div>
     <div class="contact-list" id="contactList"></div>
     <div class="sidebar-footer">
@@ -392,11 +405,33 @@
       </form>
     </section>
 
-    <!-- Video Feed View -->
+    <!-- Video Feed View (Browse Only) -->
     <section class="view active" id="feedView">
       <div class="feed-scroll">
+        <div class="section-banner">
+          <p>Latest videos posted by the community.</p>
+          <button type="button" class="btn btn-primary" id="jumpCreateVideoBtn">+ Create</button>
+        </div>
+        <div id="videoFeedList"></div>
+      </div>
+    </section>
+
+    <!-- Marketplace / Product Ads View (Browse Only) -->
+    <section class="view" id="marketView">
+      <div class="feed-scroll">
+        <div class="section-banner">
+          <p>Products listed by sellers across Glasol Connect.</p>
+          <button type="button" class="btn btn-primary" id="jumpCreateAdBtn">+ Create</button>
+        </div>
+        <div id="marketFeedList"></div>
+      </div>
+    </section>
+
+    <!-- Dedicated Create View (Feed Videos & Market Ads) -->
+    <section class="view" id="createView">
+      <div class="feed-scroll">
         <div class="card">
-          <h3>Post a Video</h3>
+          <h3>Post a Video to Feed</h3>
           <form id="videoUploadForm">
             <div class="form-row">
               <input type="text" class="input" id="videoTitle" placeholder="Video title" required />
@@ -407,15 +442,9 @@
             <div class="status-text" id="uploadStatus" style="margin-top:8px;"></div>
           </form>
         </div>
-        <div id="videoFeedList"></div>
-      </div>
-    </section>
 
-    <!-- Marketplace / Product Ads View -->
-    <section class="view" id="marketView">
-      <div class="feed-scroll">
         <div class="card">
-          <h3>Advertise a Product (Photo or Video)</h3>
+          <h3>Advertise a Product in Market (Photo or Video)</h3>
           <form id="adUploadForm">
             <div class="form-row">
               <input type="text" class="input" id="adTitle" placeholder="Product name (e.g. Wireless Earbuds)" required />
@@ -428,7 +457,6 @@
             <div class="status-text" id="adUploadStatus" style="margin-top:8px;"></div>
           </form>
         </div>
-        <div id="marketFeedList"></div>
       </div>
     </section>
   </main>
@@ -625,12 +653,20 @@
       $('chatView').classList.toggle('active', section === 'chat');
       $('feedView').classList.toggle('active', section === 'feed');
       $('marketView').classList.toggle('active', section === 'market');
+      $('createView').classList.toggle('active', section === 'create');
 
       $('tabChats').classList.toggle('active', section === 'chat' && chatMode === 'dm');
       $('tabGroups').classList.toggle('active', section === 'chat' && chatMode === 'group');
       $('tabFeed').classList.toggle('active', section === 'feed');
       $('tabMarket').classList.toggle('active', section === 'market');
+      $('tabCreate').classList.toggle('active', section === 'create');
       syncAddMemberButton();
+    }
+
+    function openCreateSection() {
+      if (!sessionUser) return openAuthModal('Sign in to post videos or advertise products.');
+      setActiveSection('create');
+      $('headerTitle').textContent = 'Create';
     }
 
     function renderSidebarList() {
@@ -1230,6 +1266,10 @@
       loadAds();
     });
 
+    $('tabCreate').addEventListener('click', openCreateSection);
+    $('jumpCreateVideoBtn').addEventListener('click', openCreateSection);
+    $('jumpCreateAdBtn').addEventListener('click', openCreateSection);
+
     $('enablePushBtn').addEventListener('click', enablePushNotifications);
     $('createGroupBtn').addEventListener('click', createGroupFlow);
     $('addMemberBtn').addEventListener('click', addMemberToActiveGroup);
@@ -1319,7 +1359,9 @@
       }
       $('videoUploadForm').reset();
       status.textContent = 'Video posted!';
-      loadVideos();
+      await loadVideos();
+      setActiveSection('feed');
+      $('headerTitle').textContent = 'Video Feed';
     });
 
     $('adUploadForm').addEventListener('submit', async (e) => {
@@ -1368,7 +1410,9 @@
       }
       $('adUploadForm').reset();
       status.textContent = 'Product ad published!';
-      loadAds();
+      await loadAds();
+      setActiveSection('market');
+      $('headerTitle').textContent = 'Marketplace';
     });
 
     // Camera preview modal
